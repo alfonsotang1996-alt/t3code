@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -19,20 +19,24 @@ const mockRead = vi.fn();
 const mockUpdate = vi.fn();
 const mockTest = vi.fn();
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork component test stubs environment context
 vi.mock("../../state/environments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../state/environments")>()),
   usePrimaryEnvironmentId: () => ENV_ID,
 }));
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork component test stubs session scope
 vi.mock("../../state/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../state/session")>()),
   useEnvironmentScope: () => true,
 }));
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork component test stubs settings scope
 vi.mock("../settings/SettingsScopeContext", () => ({
   useOptionalSettingsScope: () => null,
 }));
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork component test stubs atom commands
 vi.mock("../../state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => {
     if (command === readTelegramNotificationConfig) return mockRead;

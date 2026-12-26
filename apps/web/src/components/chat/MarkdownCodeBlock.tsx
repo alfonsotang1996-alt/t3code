@@ -24,6 +24,7 @@ import {
   createHighlightCacheKey,
   estimateHighlightedSize,
   extractFenceLanguage,
+  highlighterLanguageOf,
 } from "./MarkdownCodeBlock.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -65,7 +66,7 @@ export function MarkdownCodeBlockFrame({
   return (
     <Wrapper
       dir="ltr"
-      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-hidden rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
+      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-clip rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
       data-language={language}
       data-wrap={wrapped ? "true" : "false"}
     >
@@ -106,7 +107,9 @@ function MarkdownCodeBlockTitleContent({
     return (
       <>
         <PierreEntryIcon pathValue={fenceTitle} kind="file" theme={theme} className="size-3.5" />
-        <span className="truncate">{fenceTitle}</span>
+        <span dir="ltr" className="truncate">
+          {fenceTitle}
+        </span>
       </>
     );
   }
@@ -121,7 +124,7 @@ function MarkdownCodeBlockTitleContent({
       render={
         <span
           className="inline-flex shrink-0 rounded-sm"
-          aria-label={gt("Language: {language}", { language })}
+          aria-label={gt`Language: ${{ language }}`}
         />
       }
     >
@@ -170,8 +173,8 @@ export function MarkdownCodeBlock({
   const [wrapOverride, setWrapOverride] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState(false);
   const wrapped = wrapOverride ?? defaultWrapped;
-  const wrapLabel = wrapped ? gt("Disable line wrap") : gt("Wrap lines");
-  const copyLabel = copied ? gt("Copied") : gt("Copy code");
+  const wrapLabel = wrapped ? gt`Disable line wrap` : gt`Wrap lines`;
+  const copyLabel = copied ? gt`Copied` : gt`Copy code`;
   const command = code.trim();
   const canExpand = !diagram && command.length > 0;
   const canRun =
@@ -222,13 +225,18 @@ export function MarkdownCodeBlock({
         language={language}
         fenceTitle={fenceTitle}
         theme={theme}
-        wrapped={wrapped}
-        headerProps={THREAD_FIND_IGNORE_PROPS}
+        wrapped={canWrap && wrapped}
+        headerProps={{
+          ...THREAD_FIND_IGNORE_PROPS,
+          className: canWrap
+            ? "sticky top-0 z-10 bg-code in-[.messages-timeline-scroll.topbar-scroll-fade]:top-(--workspace-titlebar-scroll-fade-height)"
+            : undefined,
+        }}
         actions={
           <span
             className="flex items-center gap-0.5"
             role="toolbar"
-            aria-label={gt("Code block actions")}
+            aria-label={gt`Code block actions`}
           >
             {canWrap ? (
               <SharedTooltipTrigger
@@ -249,14 +257,14 @@ export function MarkdownCodeBlock({
             ) : null}
             {canRun ? (
               <SharedTooltipTrigger
-                label={gt("Run in terminal")}
+                label={gt`Run in terminal`}
                 render={
                   <Button
                     type="button"
                     variant="ghost-muted"
                     size="icon-xs"
                     onClick={() => onRunShellCommand(command)}
-                    aria-label={gt("Run in terminal")}
+                    aria-label={gt`Run in terminal`}
                   />
                 }
               >
@@ -266,14 +274,14 @@ export function MarkdownCodeBlock({
             {viewToggle}
             {canExpand ? (
               <SharedTooltipTrigger
-                label={gt("Expand code block")}
+                label={gt`Expand code block`}
                 render={
                   <Button
                     type="button"
                     variant="ghost-muted"
                     size="icon-xs"
                     onClick={() => setExpanded(true)}
-                    aria-label={gt("Expand code block")}
+                    aria-label={gt`Expand code block`}
                   />
                 }
               >
@@ -314,7 +322,7 @@ export function SuspenseShikiCodeBlock({
 }: SuspenseShikiCodeBlockProps) {
   const [hasStreamed, setHasStreamed] = useState(isStreaming);
   if (isStreaming && !hasStreamed) setHasStreamed(true);
-  const language = extractFenceLanguage(className);
+  const language = highlighterLanguageOf(extractFenceLanguage(className));
   const cacheKey = createHighlightCacheKey(code, language, themeName);
   // Once lines are mounted individually, keep that renderer when streaming
   // finishes so switching to cached HTML cannot clear an existing selection.
@@ -365,6 +373,10 @@ function UncachedShikiCodeBlock({
     : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- disposes the incremental Shiki highlighter when it is replaced or the block unmounts
   useEffect(() => () => incrementalHighlight?.dispose(), [incrementalHighlight]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the tokenizer the last render used once the fence is closed; no dependencies, since a later code change creates another
+  useEffect(() => {
+    if (!isStreaming) incrementalHighlight?.dispose();
+  });
   const highlighted = (() => {
     const result = (() => {
       try {

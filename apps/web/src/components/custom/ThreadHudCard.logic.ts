@@ -3,12 +3,12 @@ import {
   isOrchestrationV2WorkActive,
   type OrchestrationV2ProviderTurnTokenUsage,
   type OrchestrationV2Subagent,
-  type ProviderInstanceId,
-  type RuntimeMode,
-  type ServerProvider,
-  type TurnTokenUsage,
-  type UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
+import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   type LimitPace,
   paceOf,
@@ -16,9 +16,9 @@ import {
   remainingPercent,
 } from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import {
   nextPoolReset,
   poolSources,
@@ -102,16 +102,10 @@ const PACE_LABEL: Record<LimitPace, string> = {
 };
 
 const RUNTIME_MODE_BADGE_LABEL: Record<RuntimeMode, string> = {
-  "approval-required": msg("Supervised", {
-    $context: "permission mode, agent asks before acting",
-  }),
-  "auto-accept-edits": msg("Auto-edits", {
-    $context: "short permission mode badge, auto-approves edits",
-  }),
-  auto: msg("Auto", { $context: "permission mode, provider approves routine actions" }),
-  "full-access": msg("Full", {
-    $context: "short permission mode badge, allows all actions without prompts",
-  }),
+  "approval-required": msg("Supervised"),
+  "auto-accept-edits": msg("Auto-edits"),
+  auto: msg("Auto"),
+  "full-access": msg("Full"),
 };
 
 function defaultStorage(): Storage | null {
@@ -332,7 +326,7 @@ export function resolveHudQuotaRows(
     readonly sources: UsageLimitSourceSnapshots;
     readonly now: number;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): readonly HudQuotaRow[] {
   const resolved = resolveThreadDetailsLimits(
     input.providerInstanceId,
@@ -403,7 +397,7 @@ export function resolveHudQuotaRows(
 
 export function resolveHudRuntimeModeBadgeLabel(
   mode: RuntimeMode,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   return resolve(RUNTIME_MODE_BADGE_LABEL[mode]);
 }

@@ -1,9 +1,11 @@
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import { createRuntimeCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -67,6 +69,7 @@ const executeTelegramHttp = Effect.fn("telegramNotifications.executeHttp")(funct
       ),
     )
     .pipe(
+      Effect.tapError((cause) => Effect.logDebug("Telegram env lookup failed", { cause })),
       Effect.mapError(
         () => new TelegramApiClientError({ message: "Could not reach the selected environment." }),
       ),
@@ -98,6 +101,7 @@ const executeTelegramHttp = Effect.fn("telegramNotifications.executeHttp")(funct
         accessToken: httpAuthorization.accessToken,
       })
       .pipe(
+        Effect.tapError((cause) => Effect.logDebug("Telegram DPoP proof failed", { cause })),
         Effect.mapError(
           () =>
             new TelegramApiClientError({
@@ -119,6 +123,7 @@ const executeTelegramHttp = Effect.fn("telegramNotifications.executeHttp")(funct
 
   const sendEffect = httpClient.execute(request).pipe(
     Effect.timeout("10 seconds"),
+    Effect.tapError((cause) => Effect.logDebug("Telegram server request failed", { cause })),
     Effect.mapError(
       () => new TelegramApiClientError({ message: "Could not contact the T3 Code server." }),
     ),

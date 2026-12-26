@@ -1,18 +1,16 @@
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
+import type { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   isListedThreadLineage,
-  type EnvironmentId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2TurnItem,
-  type RuntimeRequestId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import {
   type AgentAwarenessPhase,
   type AgentAwarenessState,
   type SubagentRequestAwareness,
   projectThreadAwarenessV2,
-  subagentAwaitsUser,
+  subagentUserWait,
   turnItemCanChangeUserWait,
 } from "@t3tools/shared/agentAwareness";
 import { turnItemUpdateCanEndBackgroundWork } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -293,7 +291,7 @@ function snoozedCompletion(
 }
 
 function waitingApprovalId(thread: AgentAwarenessThread | null): RuntimeRequestId | undefined {
-  return thread !== null && thread.archivedAt === null && subagentAwaitsUser(thread)
+  return thread !== null && thread.archivedAt === null && subagentUserWait(thread) !== null
     ? thread.pendingRuntimeRequest?.id
     : undefined;
 }

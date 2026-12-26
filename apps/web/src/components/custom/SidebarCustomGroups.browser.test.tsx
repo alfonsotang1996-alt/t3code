@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -23,6 +23,7 @@ import {
 import { act, render } from "../../../test/render";
 import { CUSTOM_GROUPS_STORAGE_KEY, useCustomGroupsStore } from "./customGroupsStore";
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork browser test swaps the connection driver for fakeEnvironment
 vi.mock(
   "../../../../../packages/client-runtime/src/connection/driver.ts",
   async (importOriginal) => {
@@ -34,11 +35,6 @@ vi.mock(
     return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
   },
 );
-
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
 
 const SHARED_THREADS: readonly [FakeThread, FakeThread, FakeThread] = [
   threadWithHistory("grp-thread-a", 1),

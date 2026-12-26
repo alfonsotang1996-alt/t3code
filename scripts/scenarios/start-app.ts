@@ -15,8 +15,10 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Argument, Command } from "effect/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { ScenarioError } from "./shell.ts";
 
@@ -32,7 +34,7 @@ const REAL_PROVIDERS = [
   "codex",
   "claudeAgent",
   "cursor",
-  "grok",
+  "githubCopilot",
   "muse",
   "pi",
   "opencode",
@@ -62,9 +64,11 @@ export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: st
     directory: path.join(home, "bin"),
     name: "cursor",
     source: [
-      'import { writeFileSync } from "node:fs";',
+      'import { renameSync, writeFileSync } from "node:fs";',
       "const lines = process.argv.slice(2).map((arg) => `${arg}\\n`);",
-      'writeFileSync(new URL("../editor-args.txt", import.meta.url), lines.join(""));',
+      'const temp = new URL("../editor-args.txt.tmp", import.meta.url);',
+      'writeFileSync(temp, lines.join(""));',
+      'renameSync(temp, new URL("../editor-args.txt", import.meta.url));',
     ].join("\n"),
   });
   const noModel = writeFakeCli({
@@ -90,6 +94,21 @@ export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: st
   );
 });
 
+/**
+ * Removes all but `userdata`, kept for looking into a failed run. Scenarios put Git repositories
+ * anywhere in the home, and T3's storage cleanup never deletes a worktree that holds one.
+ */
+const removeDemoProjects = Effect.fn("startApp.removeDemoProjects")(function* (home: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const name of yield* fs.readDirectory(home)) {
+    if (name === "userdata") continue;
+    yield* fs
+      .remove(path.join(home, name), { recursive: true, force: true })
+      .pipe(Effect.ignore({ log: true }));
+  }
+});
+
 /** Starts a process in the caller's scope and hands each line it prints to `onLine`. */
 export const start = Effect.fn("startApp.start")(function* (input: {
   readonly cwd: string;
@@ -99,6 +118,22 @@ export const start = Effect.fn("startApp.start")(function* (input: {
   readonly onLine: (line: string) => Effect.Effect<void, never, FileSystem.FileSystem>;
 }) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  // An interrupted e2e worker exits without waiting for this scope. The child has its own process
+  // group, so it would outlive the worker and still run while the app removes its home.
+  let pid: number | undefined;
+  const killOnExit = () => {
+    if (pid === undefined) return;
+    try {
+      process.kill(-pid, "SIGKILL");
+    } catch {
+      // Already gone.
+    }
+  };
+  // Registered before the spawn, so it is only lifted once the child has ended.
+  yield* Effect.acquireRelease(
+    Effect.sync(() => process.on("exit", killOnExit)),
+    () => Effect.sync(() => process.off("exit", killOnExit)),
+  );
   const child = yield* spawner.spawn(
     ChildProcess.make(input.command, [...input.args], {
       cwd: input.cwd,
@@ -110,6 +145,7 @@ export const start = Effect.fn("startApp.start")(function* (input: {
       forceKillAfter: "5 seconds",
     }),
   );
+  pid = child.pid;
   yield* child.stdout.pipe(
     Stream.decodeText(),
     Stream.splitLines,
@@ -132,6 +168,10 @@ const startApp = Effect.fn("startApp")(function* (input: {
   const checkout = yield* HostProcess.WorkingDirectory;
   const hostEnvironment = yield* HostProcess.Environment;
   yield* prepareHome(input.home);
+  // Registered before the processes start, so it runs once they have ended.
+  yield* Effect.addFinalizer(() =>
+    removeDemoProjects(input.home).pipe(Effect.ignore({ log: true })),
+  );
   const env = {
     ...hostEnvironment,
     PATH: [path.join(input.home, "bin"), hostEnvironment.PATH ?? ""].join(
@@ -194,6 +234,7 @@ const startApp = Effect.fn("startApp")(function* (input: {
       );
       return 1;
     }).pipe(
+      // oxlint-disable-next-line t3code/no-unbounded-retry -- polls until the web server binds somewhere; raced against the server and web exit codes below
       Effect.retry({
         schedule: Schedule.spaced("1 second"),
         while: (error) => error._tag === "ScenarioError",

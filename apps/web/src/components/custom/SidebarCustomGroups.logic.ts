@@ -4,10 +4,11 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ContextMenuItem, ScopedProjectRef } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import {
   resolveThreadActionProjectRef,
   type ChatThreadActionContext,
@@ -212,15 +213,15 @@ function buildCustomGroupThreadMenuItem(
     readonly hasAnyAssigned?: boolean;
     readonly count?: number;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ContextMenuItem<CustomGroupThreadMenuActionId> {
   const showRemove = input.hasAnyAssigned ?? input.currentGroupId !== null;
   return {
     id: "custom-group",
     label:
       input.count !== undefined
-        ? resolve(msg("Group ({count})", { count: input.count }))
-        : resolve(msg("Group", { $context: "submenu, assign thread to a custom group" })),
+        ? resolve(msg`Group (${{ count: input.count }})`)
+        : resolve(msg("Group")),
     icon: "folder",
     separatorBefore: true,
     children: [
@@ -256,7 +257,7 @@ export function appendCustomGroupThreadMenuItems<T extends string>(
     readonly hasAnyAssigned?: boolean;
     readonly count?: number;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): readonly ContextMenuItem<T | CustomGroupThreadMenuActionId>[] {
   const groupItem = buildCustomGroupThreadMenuItem(input, resolve);
   const copyIndex = items.findIndex((item) => item.id === "copy");
@@ -289,14 +290,14 @@ export function parseCustomGroupThreadMenuAction(
 }
 
 const COLOR_LABEL: Record<CustomGroupColor, string> = {
-  default: msg("Default", { $context: "custom group color option" }),
-  blue: msg("Blue", { $context: "custom group color option" }),
-  green: msg("Green", { $context: "custom group color option" }),
-  amber: msg("Amber", { $context: "custom group color option" }),
-  red: msg("Red", { $context: "custom group color option" }),
-  purple: msg("Purple", { $context: "custom group color option" }),
-  pink: msg("Pink", { $context: "custom group color option" }),
-  cyan: msg("Cyan", { $context: "custom group color option" }),
+  default: msg("Default"),
+  blue: msg("Blue"),
+  green: msg("Green"),
+  amber: msg("Amber"),
+  red: msg("Red"),
+  purple: msg("Purple"),
+  pink: msg("Pink"),
+  cyan: msg("Cyan"),
 };
 
 type CustomGroupHeaderMenuActionId =
@@ -320,7 +321,7 @@ export function buildCustomGroupHeaderMenuItems(
     readonly settleableCount: number;
     readonly canSettle: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): readonly ContextMenuItem<CustomGroupHeaderMenuActionId>[] {
   return [
     {
@@ -333,7 +334,7 @@ export function buildCustomGroupHeaderMenuItems(
       ? [
           {
             id: "settle-all" as const,
-            label: resolve(msg("Settle all ({count})", { count: input.settleableCount })),
+            label: resolve(msg`Settle all (${{ count: input.settleableCount }})`),
             icon: "check" as const,
             disabled: !input.canSettle,
           },

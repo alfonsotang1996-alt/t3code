@@ -1,5 +1,5 @@
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthSettingsWriteScope } from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import { useGT } from "gt-react";
 import { SendIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -83,7 +83,7 @@ export function TelegramNotificationSettings() {
         setLoadError(
           extractErrorMessage(
             squashAtomCommandFailure(result),
-            gt("Could not load Telegram notification settings."),
+            gt`Could not load Telegram notification settings.`,
           ),
         );
       }
@@ -126,7 +126,7 @@ export function TelegramNotificationSettings() {
     }
     const message = extractErrorMessage(
       squashAtomCommandFailure(result),
-      gt("Could not save Telegram notification settings."),
+      gt`Could not save Telegram notification settings.`,
     );
     setStatusFeedback({ tone: "error", text: message });
     toastManager.add({ type: "error", title: message });
@@ -139,12 +139,12 @@ export function TelegramNotificationSettings() {
         ...(botTokenInput.trim().length > 0 ? { botToken: botTokenInput.trim() } : {}),
         chatId: chatIdInput.trim(),
       },
-      gt("Telegram settings saved"),
+      gt`Telegram settings saved`,
     );
   };
 
   const handleClearBotToken = async () => {
-    await persistPatch({ clearBotToken: true, enabled: false }, gt("Telegram Bot Token removed"));
+    await persistPatch({ clearBotToken: true, enabled: false }, gt`Telegram Bot Token removed`);
   };
 
   const handleSendTest = async () => {
@@ -159,14 +159,14 @@ export function TelegramNotificationSettings() {
     });
     setTesting(false);
     if (result._tag === "Success") {
-      const text = gt("Test message sent to Telegram.");
+      const text = gt`Test message sent to Telegram.`;
       setStatusFeedback({ tone: "success", text });
       toastManager.add({ type: "success", title: text });
       return;
     }
     const message = extractErrorMessage(
       squashAtomCommandFailure(result),
-      gt("Could not send Telegram test message."),
+      gt`Could not send Telegram test message.`,
     );
     setStatusFeedback({ tone: "error", text: message });
     toastManager.add({ type: "error", title: message });
@@ -185,9 +185,7 @@ export function TelegramNotificationSettings() {
         {...searchableSetting("telegram-notifications")}
         description={
           loadError ??
-          gt(
-            "Send alerts directly from this server to Telegram (api.telegram.org) when a thread needs attention, finishes, or fails. Works without T3 Connect.",
-          )
+          gt`Send alerts directly from this server to Telegram (api.telegram.org) when a thread needs attention, finishes, or fails. Works without T3 Connect.`
         }
         control={
           <Switch
@@ -200,7 +198,7 @@ export function TelegramNotificationSettings() {
                 ...(chatIdInput.trim() !== config.chatId ? { chatId: chatIdInput.trim() } : {}),
               });
             }}
-            aria-label={gt("Telegram notifications")}
+            aria-label={gt`Telegram notifications`}
           />
         }
       />
@@ -209,7 +207,7 @@ export function TelegramNotificationSettings() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="telegram-bot-token">{gt("Bot Token")}</Label>
+              <Label htmlFor="telegram-bot-token">{gt`Bot Token`}</Label>
               {config.hasBotToken ? (
                 <button
                   type="button"
@@ -217,7 +215,7 @@ export function TelegramNotificationSettings() {
                   onClick={() => void handleClearBotToken()}
                   className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
-                  {gt("Clear saved token")}
+                  {gt`Clear saved token`}
                 </button>
               ) : null}
             </div>
@@ -230,16 +228,14 @@ export function TelegramNotificationSettings() {
               onChange={(event) => setBotTokenInput(event.target.value)}
               placeholder={
                 config.hasBotToken
-                  ? gt("Saved ({hint}). Enter a new token to replace.", {
-                      hint: config.botTokenHint ?? "••••",
-                    })
-                  : gt("123456789:AAH...")
+                  ? gt`Saved (${{ hint: config.botTokenHint ?? "••••" }}). Enter a new token to replace.`
+                  : gt`123456789:AAH...`
               }
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="telegram-chat-id">{gt("Chat ID")}</Label>
+            <Label htmlFor="telegram-chat-id">{gt`Chat ID`}</Label>
             <Input
               id="telegram-chat-id"
               type="text"
@@ -247,7 +243,7 @@ export function TelegramNotificationSettings() {
               disabled={controlsDisabled}
               value={chatIdInput}
               onChange={(event) => setChatIdInput(event.target.value)}
-              placeholder={gt("e.g. 123456789")}
+              placeholder={gt`e.g. 123456789`}
             />
           </div>
         </div>
@@ -255,63 +251,61 @@ export function TelegramNotificationSettings() {
         <div className="space-y-2.5 border-t border-border/60 pt-3">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="text-sm font-medium">{gt("Waiting for input or approval")}</div>
+              <div className="text-sm font-medium">{gt`Waiting for input or approval`}</div>
               <p className="text-xs text-muted-foreground">
-                {gt("Notify immediately when an agent asks a question or requests approval.")}
+                {gt`Notify immediately when an agent asks a question or requests approval.`}
               </p>
             </div>
             <Switch
               checked={config.notifyOnNeedsInput}
               disabled={controlsDisabled}
               onCheckedChange={(checked) => void persistPatch({ notifyOnNeedsInput: checked })}
-              aria-label={gt("Waiting for input or approval")}
+              aria-label={gt`Waiting for input or approval`}
             />
           </div>
 
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="text-sm font-medium">{gt("Task completed")}</div>
+              <div className="text-sm font-medium">{gt`Task completed`}</div>
               <p className="text-xs text-muted-foreground">
-                {gt("Notify when a thread finishes its run.")}
+                {gt`Notify when a thread finishes its run.`}
               </p>
             </div>
             <Switch
               checked={config.notifyOnCompleted}
               disabled={controlsDisabled}
               onCheckedChange={(checked) => void persistPatch({ notifyOnCompleted: checked })}
-              aria-label={gt("Task completed")}
+              aria-label={gt`Task completed`}
             />
           </div>
 
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="text-sm font-medium">{gt("Task failed")}</div>
+              <div className="text-sm font-medium">{gt`Task failed`}</div>
               <p className="text-xs text-muted-foreground">
-                {gt("Notify when a run fails or pauses due to an error.")}
+                {gt`Notify when a run fails or pauses due to an error.`}
               </p>
             </div>
             <Switch
               checked={config.notifyOnFailed}
               disabled={controlsDisabled}
               onCheckedChange={(checked) => void persistPatch({ notifyOnFailed: checked })}
-              aria-label={gt("Task failed")}
+              aria-label={gt`Task failed`}
             />
           </div>
 
           <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-2.5">
             <div className="min-w-0">
-              <div className="text-sm font-medium">{gt("Privacy mode")}</div>
+              <div className="text-sm font-medium">{gt`Privacy mode`}</div>
               <p className="text-xs text-muted-foreground">
-                {gt(
-                  "Hide project names and thread titles in Telegram alerts. Code and prompts are never sent.",
-                )}
+                {gt`Hide project names and thread titles in Telegram alerts. Code and prompts are never sent.`}
               </p>
             </div>
             <Switch
               checked={config.privacyMode}
               disabled={controlsDisabled}
               onCheckedChange={(checked) => void persistPatch({ privacyMode: checked })}
-              aria-label={gt("Privacy mode")}
+              aria-label={gt`Privacy mode`}
             />
           </div>
         </div>
@@ -325,7 +319,7 @@ export function TelegramNotificationSettings() {
                 {statusFeedback.text}
               </span>
             ) : (
-              gt("Bot Token is stored securely in the local server secret store.")
+              gt`Bot Token is stored securely in the local server secret store.`
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -336,14 +330,14 @@ export function TelegramNotificationSettings() {
               onClick={() => void handleSendTest()}
             >
               <SendIcon className="size-3.5" />
-              {testing ? gt("Sending...") : gt("Send test message")}
+              {testing ? gt`Sending...` : gt`Send test message`}
             </Button>
             <Button
               size="sm"
               disabled={controlsDisabled || !hasUnsavedCredentials}
               onClick={() => void handleSaveCredentials()}
             >
-              {saving ? gt("Saving...") : gt("Save")}
+              {saving ? gt`Saving...` : gt`Save`}
             </Button>
           </div>
         </div>

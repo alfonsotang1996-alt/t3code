@@ -1,3 +1,7 @@
+import { useAtomValue } from "@effect/atom-react";
+import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
@@ -6,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { formatContextWindowCompactionMessage } from "../chat/compaction.logic";
 import { resolveRuntimeModeOption } from "../chat/runtimeModeConfig";
@@ -69,10 +74,7 @@ function QuotaRow({ row, now }: { readonly row: HudQuotaRow; readonly now: numbe
   const gt = useGT();
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const sourceLabels = [
-    ...row.sourceHubs,
-    ...(row.sourceSignedIn ? [gt("Signed-in accounts")] : []),
-  ];
+  const sourceLabels = [...row.sourceHubs, ...(row.sourceSignedIn ? [gt`Signed-in accounts`] : [])];
   const resetsAtMs = row.resetsAt ? Date.parse(row.resetsAt) : Number.NaN;
   const upcomingResetTime =
     row.resetsAt && Number.isFinite(resetsAtMs) && resetsAtMs > now
@@ -85,10 +87,7 @@ function QuotaRow({ row, now }: { readonly row: HudQuotaRow; readonly now: numbe
         render={
           <Link
             to="/usage"
-            aria-label={gt("{label}: {left}% left", {
-              label: row.label,
-              left: row.remainingPercent,
-            })}
+            aria-label={gt`${{ label: row.label }}: ${{ left: row.remainingPercent }}% left`}
             className="group flex cursor-pointer flex-col gap-1 rounded-lg px-2 py-1 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]"
           />
         }
@@ -126,45 +125,29 @@ function QuotaRow({ row, now }: { readonly row: HudQuotaRow; readonly now: numbe
         <div className="flex flex-col gap-0.5">
           <span className="text-foreground">
             {row.accounts > 1
-              ? gt("{label}: {left}% left across {accounts} accounts", {
-                  label: row.label,
-                  left: row.remainingPercent,
-                  accounts: row.accounts,
-                })
-              : gt("{label}: {left}% left", {
-                  label: row.label,
-                  left: row.remainingPercent,
-                })}
+              ? gt`${{ label: row.label }}: ${{ left: row.remainingPercent }}% left across ${{ accounts: row.accounts }} accounts`
+              : gt`${{ label: row.label }}: ${{ left: row.remainingPercent }}% left`}
           </span>
           {row.paceLabel ? (
             <span className="text-muted-foreground">
               {row.timeLeftPercent !== null
-                ? `${row.paceLabel} · ${gt("{timeLeft}% of the window left", {
-                    timeLeft: row.timeLeftPercent,
-                  })}`
+                ? `${row.paceLabel} · ${gt`${{ timeLeft: row.timeLeftPercent }}% of the window left`}`
                 : row.paceLabel}
             </span>
           ) : null}
           {row.resetLabel && upcomingResetTime ? (
             <span className="text-muted-foreground">
               {row.accounts > 1 && row.restoresPercent !== null
-                ? gt("+{percent}% in {duration} · {time}", {
-                    percent: row.restoresPercent,
-                    duration: row.resetLabel,
-                    time: upcomingResetTime,
-                  })
-                : gt("Resets in {duration} · {time}", {
-                    duration: row.resetLabel,
-                    time: upcomingResetTime,
-                  })}
+                ? gt`+${{ percent: row.restoresPercent }}% in ${{ duration: row.resetLabel }} · ${{ time: upcomingResetTime }}`
+                : gt`Resets in ${{ duration: row.resetLabel }} · ${{ time: upcomingResetTime }}`}
             </span>
           ) : null}
           {sourceLabels.length > 0 ? (
             <span className="text-muted-foreground">
-              {gt("From {sources}", { sources: sourceLabels.join(", ") })}
+              {gt`From ${{ sources: sourceLabels.join(", ") }}`}
             </span>
           ) : null}
-          <span className="text-muted-foreground">{gt("Open usage")}</span>
+          <span className="text-muted-foreground">{gt`Open usage`}</span>
         </div>
       </TooltipPopup>
     </Tooltip>
@@ -172,11 +155,17 @@ function QuotaRow({ row, now }: { readonly row: HudQuotaRow; readonly now: numbe
 }
 
 export function ThreadHudCard({
+  environmentId,
+  cwd = null,
   hud,
   usage,
 }: {
+  readonly environmentId?: EnvironmentId;
+  readonly cwd?: string | null;
   readonly hud: ThreadHudData;
-  readonly usage: ThreadDetailsUsageInput;
+  readonly usage: ThreadDetailsUsageInput & {
+    readonly providers?: readonly ServerProvider[];
+  };
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -184,6 +173,16 @@ export function ThreadHudCard({
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const [collapsed, setCollapsed] = useState<boolean>(() => readHudCollapsed());
+  const atomProviders = useAtomValue(
+    environmentId !== undefined
+      ? serverEnvironment.providersValueAtom(environmentId)
+      : serverEnvironment.providersValueAtom(null as unknown as EnvironmentId),
+  );
+  const providers =
+    usage.providers ??
+    (environmentId !== undefined
+      ? resolveProvidersForCwd(atomProviders ?? EMPTY_SERVER_PROVIDERS, cwd)
+      : EMPTY_SERVER_PROVIDERS);
 
   const context = deriveHudContextMetrics(usage.contextWindow);
   const tokenStats = deriveHudTokenStats(
@@ -201,7 +200,7 @@ export function ThreadHudCard({
     {
       providerInstanceId: usage.providerInstanceId,
       model: usage.model,
-      providers: usage.providers,
+      providers,
       sources: usage.sources,
       now,
     },
@@ -231,13 +230,11 @@ export function ThreadHudCard({
     writeHudCollapsed(next);
   };
 
-  const statusText = hud.isWorking
-    ? gt("Working", { $context: "agent session status" })
-    : gt("Idle", { $context: "agent session status" });
+  const statusText = hud.isWorking ? gt`Working` : gt`Idle`;
 
   return (
     <section
-      aria-label={gt("Session status")}
+      aria-label={gt`Session status`}
       data-thread-hud-card
       data-collapsed={collapsed ? "true" : "false"}
       className="dropdown-glass isolate contain-paint overflow-hidden rounded-2xl text-xs"
@@ -256,7 +253,7 @@ export function ThreadHudCard({
         />
         <span className="sr-only">{statusText}</span>
         <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-          {hud.modelLabel || gt("No model")}
+          {hud.modelLabel || gt`No model`}
         </span>
         {!collapsed && hud.effortLabel ? (
           <span className="shrink-0 text-2xs text-muted-foreground">{hud.effortLabel}</span>
@@ -273,7 +270,7 @@ export function ThreadHudCard({
               variant="ghost-muted"
               size="icon-micro"
               aria-expanded={false}
-              aria-label={gt("Expand status card")}
+              aria-label={gt`Expand status card`}
               onClick={toggleCollapsed}
             >
               <ChevronDownIcon aria-hidden />
@@ -301,7 +298,7 @@ export function ThreadHudCard({
               variant="ghost-muted"
               size="icon-micro"
               aria-expanded={true}
-              aria-label={gt("Collapse status card")}
+              aria-label={gt`Collapse status card`}
               onClick={toggleCollapsed}
             >
               <ChevronUpIcon aria-hidden />
@@ -319,16 +316,8 @@ export function ThreadHudCard({
                   tabIndex={0}
                   aria-label={
                     context.usedPercent !== null
-                      ? gt("{label}: {value}", {
-                          label: gt("Context", { $context: "context window row label" }),
-                          value: gt("{used}% used", { used: context.usedPercent }),
-                        })
-                      : gt("{label}: {value}", {
-                          label: gt("Context", { $context: "context window row label" }),
-                          value: gt("{usedTokens} tokens used", {
-                            usedTokens: context.formattedUsed,
-                          }),
-                        })
+                      ? gt`${{ label: gt`Context` }}: ${{ value: gt`${{ used: context.usedPercent }}% used` }}`
+                      : gt`${{ label: gt`Context` }}: ${{ value: gt`${{ usedTokens: context.formattedUsed }} tokens used` }}`
                   }
                   className="flex cursor-default flex-col gap-1 rounded-lg px-2 py-1 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]"
                 />
@@ -376,17 +365,12 @@ export function ThreadHudCard({
               <div className="flex flex-col gap-0.5">
                 <span className="text-foreground">
                   {context.usedPercent !== null
-                    ? gt("Context: {used}% used", { used: context.usedPercent })
-                    : gt("Context: {usedTokens} tokens used", {
-                        usedTokens: context.formattedUsed,
-                      })}
+                    ? gt`Context: ${{ used: context.usedPercent }}% used`
+                    : gt`Context: ${{ usedTokens: context.formattedUsed }} tokens used`}
                 </span>
                 {context.maxTokens !== null ? (
                   <span className="text-muted-foreground">
-                    {gt("{used} of {max} tokens", {
-                      used: context.usedTokens.toLocaleString(locale),
-                      max: context.maxTokens.toLocaleString(locale),
-                    })}
+                    {gt`${{ used: context.usedTokens.toLocaleString(locale) }} of ${{ max: context.maxTokens.toLocaleString(locale) }} tokens`}
                   </span>
                 ) : null}
                 {context.autoCompactThreshold !== null ? (

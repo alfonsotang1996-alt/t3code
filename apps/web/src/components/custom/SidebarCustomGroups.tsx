@@ -1,6 +1,7 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { msg, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, FolderIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -79,10 +80,10 @@ const GROUP_DOT_CLASS_NAME = {
 } as const;
 
 const GROUP_DOT_LABEL = {
-  attention: msg(", needs you", { $context: "custom group status, read after its name" }),
-  failed: msg(", failed", { $context: "custom group status, read after its name" }),
-  unread: msg(", done", { $context: "custom group status, read after its name" }),
-  working: msg(", working", { $context: "custom group status, read after its name" }),
+  attention: msg(", needs you"),
+  failed: msg(", failed"),
+  unread: msg(", done"),
+  working: msg(", working"),
 } as const;
 
 interface CustomGroupDragState {
@@ -338,21 +339,21 @@ export function handleCustomGroupThreadMenuSelection(
 function getColorLabel(gt: ReturnType<typeof useGT>, color: CustomGroupColor): string {
   switch (color) {
     case "default":
-      return gt("Default", { $context: "custom group color option" });
+      return gt`Default`;
     case "blue":
-      return gt("Blue", { $context: "custom group color option" });
+      return gt`Blue`;
     case "green":
-      return gt("Green", { $context: "custom group color option" });
+      return gt`Green`;
     case "amber":
-      return gt("Amber", { $context: "custom group color option" });
+      return gt`Amber`;
     case "red":
-      return gt("Red", { $context: "custom group color option" });
+      return gt`Red`;
     case "purple":
-      return gt("Purple", { $context: "custom group color option" });
+      return gt`Purple`;
     case "pink":
-      return gt("Pink", { $context: "custom group color option" });
+      return gt`Pink`;
     case "cyan":
-      return gt("Cyan", { $context: "custom group color option" });
+      return gt`Cyan`;
   }
 }
 
@@ -381,23 +382,23 @@ function CreateCustomGroupDialogForm({
   return (
     <form className="flex min-h-0 flex-col" onSubmit={handleSubmit}>
       <DialogHeader>
-        <DialogTitle>{gt("New group")}</DialogTitle>
+        <DialogTitle>{gt`New group`}</DialogTitle>
       </DialogHeader>
       <DialogPanel>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="custom-group-name-input">{gt("Group name")}</Label>
+            <Label htmlFor="custom-group-name-input">{gt`Group name`}</Label>
             <Input
               id="custom-group-name-input"
               data-testid="create-custom-group-name-input"
               autoFocus
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={gt("e.g. Bug fixes, Release")}
+              placeholder={gt`e.g. Bug fixes, Release`}
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-foreground">{gt("Group color")}</span>
+            <span className="text-xs font-medium text-foreground">{gt`Group color`}</span>
             <div className="flex flex-wrap items-center gap-2">
               {CUSTOM_GROUP_COLORS.map((option) => {
                 const selected = color === option;
@@ -431,14 +432,14 @@ function CreateCustomGroupDialogForm({
       </DialogPanel>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          {gt("Cancel")}
+          {gt`Cancel`}
         </Button>
         <Button
           type="submit"
           data-testid="create-custom-group-submit"
           disabled={name.trim().length === 0}
         >
-          {gt("Create")}
+          {gt`Create`}
         </Button>
       </DialogFooter>
     </form>
@@ -480,10 +481,10 @@ function deleteGroupWithUndoToast(groupId: string, gt: ReturnType<typeof useGT>)
   toastManager.add(
     stackedThreadToast({
       type: "info",
-      title: gt('Deleted group "{name}"', { name: snapshot.group.name }),
-      description: gt("Threads remain available in the sidebar."),
+      title: gt`Deleted group "${{ name: snapshot.group.name }}"`,
+      description: gt`Threads remain available in the sidebar.`,
       actionProps: {
-        children: gt("Undo"),
+        children: gt`Undo`,
         onClick: () => {
           useCustomGroupsStore.getState().restoreDeletedGroup(snapshot);
         },
@@ -520,10 +521,10 @@ function DeleteCustomGroupDialog() {
       toastManager.add(
         stackedThreadToast({
           type: "info",
-          title: gt('Deleted group "{name}"', { name: snapshot.group.name }),
-          description: gt("Settled {count} threads in this group.", { count }),
+          title: gt`Deleted group "${{ name: snapshot.group.name }}"`,
+          description: gt`Settled ${{ count }} threads in this group.`,
           actionProps: {
-            children: gt("Undo"),
+            children: gt`Undo`,
             onClick: () => {
               useCustomGroupsStore.getState().restoreDeletedGroup(snapshot);
               request.onUnsettleThreads(settledRefs);
@@ -544,17 +545,14 @@ function DeleteCustomGroupDialog() {
     >
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>{gt('Delete group "{name}"?', { name: request.groupName })}</DialogTitle>
+          <DialogTitle>{gt`Delete group "${{ name: request.groupName }}"?`}</DialogTitle>
           <DialogDescription>
-            {gt(
-              "This group has {count} active threads. You can settle them together or keep them in the sidebar.",
-              { count },
-            )}
+            {gt`This group has ${{ count }} active threads. You can settle them together or keep them in the sidebar.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={closeDeleteCustomGroupModal}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </Button>
           <Button
             type="button"
@@ -562,7 +560,7 @@ function DeleteCustomGroupDialog() {
             data-testid="delete-custom-group-keep-threads"
             onClick={handleKeepThreads}
           >
-            {gt("Keep threads")}
+            {gt`Keep threads`}
           </Button>
           <Button
             type="button"
@@ -571,7 +569,7 @@ function DeleteCustomGroupDialog() {
             disabled={!request.canSettle}
             onClick={handleDeleteAndSettle}
           >
-            {gt("Delete & settle ({count})", { count })}
+            {gt`Delete & settle (${{ count }})`}
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -583,8 +581,8 @@ export function SidebarCustomGroupHeaderButton() {
   const gt = useGT();
   return (
     <SidebarHeaderIconButton
-      label={gt("New group")}
-      tooltip={gt("New group")}
+      label={gt`New group`}
+      tooltip={gt`New group`}
       data-testid="sidebar-new-custom-group-button"
       onClick={() => requestCreateCustomGroup()}
     >
@@ -758,7 +756,7 @@ function SidebarCustomGroupHeader({
           <input
             type="text"
             data-testid="sidebar-custom-group-rename-input"
-            aria-label={gt("Group name")}
+            aria-label={gt`Group name`}
             autoFocus
             value={renameValue}
             onChange={(event) => setRenameValue(event.target.value)}
@@ -834,8 +832,8 @@ function SidebarCustomGroupHeader({
               type="button"
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt("New thread in group")}
-              title={gt("New thread in group")}
+              aria-label={gt`New thread in group`}
+              title={gt`New thread in group`}
               data-sidebar-action-for={rowId}
               data-testid="sidebar-custom-group-new-thread"
               disabled={!canNewThread}
@@ -921,7 +919,7 @@ export function SidebarCustomGroupsSection({
                 data-custom-group-drop-target={group.id}
                 className="list-none px-7 py-1 text-2xs text-sidebar-muted-foreground/70 select-none"
               >
-                {gt("Drop threads here")}
+                {gt`Drop threads here`}
               </li>
             ) : null}
           </Fragment>
@@ -937,7 +935,7 @@ export function SidebarCustomGroupsSection({
               "bg-sidebar-row-hover text-sidebar-foreground ring-1 ring-ring",
           )}
         >
-          {gt("Ungrouped")}
+          {gt`Ungrouped`}
         </li>
       ) : null}
     </>

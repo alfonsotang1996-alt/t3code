@@ -79,8 +79,8 @@ export function ExpandedCodeBlockDialog({
   const safeZoom = clampZoom(zoom);
   const displayCode = code.endsWith("\n") ? code.slice(0, -1) : code;
   const plainText = isPlainTextLanguage(language);
-  const wrapLabel = wrapped ? gt("Disable line wrap") : gt("Wrap lines");
-  const copyLabel = copied ? gt("Copied") : gt("Copy code");
+  const wrapLabel = wrapped ? gt`Disable line wrap` : gt`Wrap lines`;
+  const copyLabel = copied ? gt`Copied` : gt`Copy code`;
   const languageFileName = syntheticFileNameForLanguageId(language);
   const hasLanguageIcon = !fenceTitle && hasSpecificPierreIconForFileName(languageFileName);
 
@@ -143,8 +143,8 @@ export function ExpandedCodeBlockDialog({
       >
         <DialogTitle className="sr-only">
           {fenceTitle
-            ? gt("Expanded code block: {title}", { title: fenceTitle })
-            : gt("Expanded {language} code block", { language })}
+            ? gt`Expanded code block: ${{ title: fenceTitle }}`
+            : gt`Expanded ${{ language }} code block`}
         </DialogTitle>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/70 bg-secondary/60 px-3 py-2 select-none dark:bg-input/32">
           <div className="flex min-w-32 flex-1 items-center gap-2 font-mono text-xs text-foreground">
@@ -178,11 +178,11 @@ export function ExpandedCodeBlockDialog({
           <div
             className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5"
             role="toolbar"
-            aria-label={gt("Code block viewer controls")}
+            aria-label={gt`Code block viewer controls`}
           >
             <div className="flex items-center gap-0.5 rounded-md border border-border/70 bg-background/70 p-0.5">
               <SharedTooltipTrigger
-                label={gt("Zoom out")}
+                label={gt`Zoom out`}
                 render={
                   <Button
                     type="button"
@@ -190,7 +190,7 @@ export function ExpandedCodeBlockDialog({
                     size="icon-xs"
                     disabled={safeZoom <= MIN_ZOOM}
                     onClick={() => setZoom((current) => stepZoom(current, -1))}
-                    aria-label={gt("Zoom out")}
+                    aria-label={gt`Zoom out`}
                   />
                 }
               >
@@ -204,7 +204,7 @@ export function ExpandedCodeBlockDialog({
                 {formatZoomPercent(safeZoom)}
               </span>
               <SharedTooltipTrigger
-                label={gt("Zoom in")}
+                label={gt`Zoom in`}
                 render={
                   <Button
                     type="button"
@@ -212,35 +212,35 @@ export function ExpandedCodeBlockDialog({
                     size="icon-xs"
                     disabled={safeZoom >= MAX_ZOOM}
                     onClick={() => setZoom((current) => stepZoom(current, 1))}
-                    aria-label={gt("Zoom in")}
+                    aria-label={gt`Zoom in`}
                   />
                 }
               >
                 <PlusIcon className="size-3" />
               </SharedTooltipTrigger>
               <SharedTooltipTrigger
-                label={gt("Reset zoom")}
+                label={gt`Reset zoom`}
                 render={
                   <Button
                     type="button"
                     variant={safeZoom === DEFAULT_ZOOM ? "secondary" : "ghost-muted"}
                     size="xs"
                     onClick={() => setZoom(DEFAULT_ZOOM)}
-                    aria-label={gt("Reset zoom")}
+                    aria-label={gt`Reset zoom`}
                   />
                 }
               >
                 100%
               </SharedTooltipTrigger>
               <SharedTooltipTrigger
-                label={gt("Fit to width")}
+                label={gt`Fit to width`}
                 render={
                   <Button
                     type="button"
                     variant="ghost-muted"
                     size="xs"
                     onClick={handleFitToWidth}
-                    aria-label={gt("Fit to width")}
+                    aria-label={gt`Fit to width`}
                   />
                 }
               >
@@ -282,7 +282,7 @@ export function ExpandedCodeBlockDialog({
               variant="ghost-muted"
               size="icon-xs"
               onClick={close}
-              aria-label={gt("Close", { $context: "button, closes the dialog" })}
+              aria-label={gt`Close`}
             >
               <XIcon className="size-3.5" />
             </Button>

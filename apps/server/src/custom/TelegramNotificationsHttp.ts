@@ -2,11 +2,13 @@ import {
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import {
@@ -86,6 +88,7 @@ const layerUpdateConfigRoute = HttpRouter.add(
     const request = yield* HttpServerRequest.HttpServerRequest;
     const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
     const parsed = yield* decodeUpdateConfigBody(rawBody).pipe(
+      Effect.tapError((cause) => Effect.logDebug("Invalid Telegram config payload", { cause })),
       Effect.mapError(
         () =>
           new TelegramNotifierService.TelegramNotificationError({
@@ -114,6 +117,7 @@ const layerTestMessageRoute = HttpRouter.add(
     const request = yield* HttpServerRequest.HttpServerRequest;
     const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => ({})));
     const parsed = yield* decodeTestMessageBody(rawBody ?? {}).pipe(
+      Effect.tapError((cause) => Effect.logDebug("Invalid Telegram test payload", { cause })),
       Effect.mapError(
         () =>
           new TelegramNotifierService.TelegramNotificationError({

@@ -1,10 +1,7 @@
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderUsageLimits,
-} from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -14,6 +11,7 @@ import { useNowMinute } from "../../hooks/useNowMinute";
 import { ThreadHudCard } from "./ThreadHudCard";
 import type { ThreadHudData } from "./ThreadHudCard.logic";
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- fork component test freezes minute clock
 vi.mock("../../hooks/useNowMinute", { spy: true });
 
 const STORAGE_KEY = "t3code:custom:thread-hud-collapsed:v1";
